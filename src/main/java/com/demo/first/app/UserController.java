@@ -1,5 +1,7 @@
 package com.demo.first.app;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.ArrayList;
@@ -14,29 +16,59 @@ public class UserController {
     private Map<Integer,User> userDb=new HashMap<>();
 
     @PostMapping
-    public String createUser(@RequestBody User user){
+    public ResponseEntity<User> createUser(@RequestBody User user){
         System.out.println(user.getEmail());
         userDb.putIfAbsent(user.getId(),user);
-        return "User Created";
+        return ResponseEntity.status(HttpStatus.CREATED).body(user);
     }
 
     @PutMapping
-    public String updateUser(@RequestBody User user){
-        if(userDb.containsKey(user.getId()))
+    public ResponseEntity<User> updateUser(@RequestBody User user){
+        if(!userDb.containsKey(user.getId())){
+            return ResponseEntity.notFound().build();
+        }
             userDb.put(user.getId(),user);
-        return "Update successfull";
+        return ResponseEntity.status(HttpStatus.OK).body(user);
     }
 
     @DeleteMapping("/{id}")
-    public String deleteUser(@PathVariable int id){
+    public ResponseEntity<String> deleteUser(@PathVariable int id){
         if(!userDb.containsKey(id))
-            return "User not found";
+            return ResponseEntity.notFound().build();
         userDb.remove(id);
-        return "User deleted";
+        return ResponseEntity.ok("User Deleted");
     }
 
+    // @GetMapping({"/users","/user/{id}"})  this is also valid for combining
+
     @GetMapping
-    public List<User> getUsers() {
-        return new ArrayList<>(userDb.values());
+    public ResponseEntity<List<User>> getUsers() {
+        return ResponseEntity.ok(new ArrayList<>(userDb.values()));
     }
+
+    @GetMapping("/{userId}")
+    public ResponseEntity<User> getUser(@PathVariable(value = "userId",required = false) int id){
+        if(!userDb.containsKey(id))
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        return ResponseEntity.ok(userDb.get(id));
+    }
+
+    @GetMapping("/{userId}/orders/{orderId}")
+    public ResponseEntity<User> getUserOrder(@PathVariable("userId") int id, @PathVariable int orderId){
+        System.out.println("ORDER ID : "+ orderId);
+        if(!userDb.containsKey(id))
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        return ResponseEntity.ok(userDb.get(id));
+    }
+
+    // search?name=rahul
+    @GetMapping("/search")
+    public ResponseEntity<List<User>> searchUsers(@RequestParam(required = false,defaultValue = "roy") String name,
+                                                  @RequestParam(required = false,defaultValue = "roy@gmail.com") String email){
+        System.out.println(name);
+        List<User> users= userDb.values().stream().filter(u-> u.getName().equalsIgnoreCase(name))
+                .filter(u-> u.getEmail().equalsIgnoreCase(email)).toList();
+        return ResponseEntity.ok(users);
+    }
+
 }
