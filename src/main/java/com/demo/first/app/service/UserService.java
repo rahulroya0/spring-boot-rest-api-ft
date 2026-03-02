@@ -1,8 +1,8 @@
-package com.demo.first.app;
+package com.demo.first.app.service;
 
+import com.demo.first.app.exceptions.UserNotFoundException;
+import com.demo.first.app.model.User;
 import org.jspecify.annotations.Nullable;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -12,7 +12,7 @@ import java.util.Map;
 
 @Service
 public class UserService {
-    private Map<Integer,User> userDb=new HashMap<>();
+    private Map<Integer, User> userDb=new HashMap<>();
     public User createUser(User user) {
         System.out.println(user.getEmail());
         userDb.putIfAbsent(user.getId(),user);
@@ -21,7 +21,7 @@ public class UserService {
 
     public User updateUser(User user) {
         if(!userDb.containsKey(user.getId())){
-            throw new IllegalArgumentException("User with ID "+ user.getId()+" does not exsit");
+            throw new UserNotFoundException("User with ID "+ user.getId()+" does not exsit");
 //            return null;
         }
         userDb.put(user.getId(),user);
@@ -30,7 +30,8 @@ public class UserService {
 
     public boolean deleteUser(int id) {
         if(!userDb.containsKey(id))
-            return false;
+            throw new UserNotFoundException("User with ID "+ id+" does not exsit");
+            // return false;
         userDb.remove(id);
         return true;
     }
